@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>日志分析：[简短标题]</title>
+<style>
+  :root {
+    --bg: #0d1117; --card-bg: #161b22; --border: #30363d;
+    --text: #c9d1d9; --text-secondary: #8b949e; --accent: #58a6ff;
+    --severity-critical: #da3633; --severity-high: #f0883e;
+    --severity-medium: #d29922; --severity-low: #58a6ff;
+    --confirmed: #3fb950; --likely: #f0883e; --hypothesis: #8b949e;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: var(--bg); color: var(--text); line-height: 1.6; padding: 20px; }
+  .container { max-width: 960px; margin: 0 auto; }
+  h1 { font-size: 1.6em; border-bottom: 2px solid var(--border); padding-bottom: 12px; margin-bottom: 16px; color: var(--accent); }
+  h2 { font-size: 1.25em; margin: 24px 0 12px; color: var(--accent); }
+  .card { background: var(--card-bg); border: 1px solid var(--border); border-radius: 8px; padding: 16px; margin-bottom: 16px; }
+  .summary { font-size: 1.05em; padding: 16px; background: var(--card-bg); border-left: 4px solid var(--accent); border-radius: 4px; margin-bottom: 20px; }
+  .meta { display: grid; grid-template-columns: 120px 1fr; gap: 8px 12px; }
+  .meta dt { color: var(--text-secondary); font-weight: 600; }
+  table { width: 100%; border-collapse: collapse; margin: 12px 0; }
+  th, td { padding: 8px 12px; text-align: left; border-bottom: 1px solid var(--border); font-size: 0.9em; }
+  th { background: var(--card-bg); color: var(--text-secondary); font-weight: 600; }
+  .stacktrace { background: #0d1117; border: 1px solid var(--border); border-radius: 6px; padding: 2px; margin: 8px 0; }
+  .stacktrace summary { cursor: pointer; padding: 8px 12px; font-size: 0.85em; color: var(--text-secondary); user-select: none; }
+  .stacktrace pre { padding: 8px 12px; font-size: 0.82em; line-height: 1.5; overflow-x: auto; color: #c9d1d9; background: #0d1117; margin: 0; border-top: 1px solid var(--border); }
+  .timeline { border-left: 3px solid var(--border); padding-left: 16px; margin: 12px 0; }
+  .timeline-item { position: relative; padding: 4px 0 12px 8px; font-size: 0.9em; }
+  .timeline-item::before { content: ''; position: absolute; left: -21px; top: 8px; width: 8px; height: 8px; background: var(--accent); border-radius: 50%; }
+  .timeline-item time { color: var(--text-secondary); font-size: 0.85em; }
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 12px; font-size: 0.78em; font-weight: 600; }
+  .badge-critical { background: var(--severity-critical); color: #fff; }
+  .badge-high { background: var(--severity-high); color: #fff; }
+  .badge-medium { background: var(--severity-medium); color: #000; }
+  .badge-low { background: var(--severity-low); color: #fff; }
+  .badge-confirmed { background: var(--confirmed); color: #000; }
+  .badge-likely { background: var(--likely); color: #000; }
+  .badge-hypothesis { background: var(--hypothesis); color: #fff; }
+  .finding { border-left: 3px solid var(--border); padding: 8px 12px; margin: 8px 0; background: rgba(255,255,255,0.02); border-radius: 0 6px 6px 0; }
+  .finding h3 { font-size: 0.95em; margin-bottom: 4px; }
+  .finding p { color: var(--text-secondary); font-size: 0.88em; }
+  ol.actions, ul.open-questions { padding-left: 20px; }
+  ol.actions li, ul.open-questions li { margin-bottom: 6px; font-size: 0.9em; }
+  .root-cause { background: rgba(218,54,51,0.1); border: 1px solid rgba(218,54,51,0.3); border-radius: 8px; padding: 16px; margin: 12px 0; }
+  .root-cause .label { font-weight: 700; color: var(--severity-critical); }
+</style>
+</head>
+<body>
+<div class="container">
+
+<h1>日志分析：[简短标题]</h1>
+
+<div class="summary">
+  <strong>摘要：</strong>[1–3 句话：什么失败了、最可能的原因、置信度]
+</div>
+
+<h2>上下文</h2>
+<div class="card">
+  <dl class="meta">
+    <dt>症状</dt><dd>[观察到的故障现象]</dd>
+    <dt>环境</dt><dd>[prod/staging/local / 设备 / OS 版本]</dd>
+    <dt>时间窗口</dt><dd>[起止时间]</dd>
+    <dt>日志来源</dt><dd>[文件路径或来源说明]</dd>
+  </dl>
+</div>
+
+<h2>关键发现</h2>
+<div class="finding">
+  <h3>1. [发现标题] <span class="badge badge-critical|badge-high|badge-medium|badge-low">[严重程度]</span> <span class="badge badge-confirmed|badge-likely|badge-hypothesis">[已确认|可能性高|假设]</span></h3>
+  <p><strong>影响：</strong>[什么被破坏了]</p>
+  <p><strong>原因：</strong>[为什么]</p>
+</div>
+<!-- 每个发现重复上述 .finding 块 -->
+
+<h2>证据</h2>
+<table>
+  <thead><tr><th>#</th><th>时间</th><th>级别</th><th>消息（摘录）</th><th>意义</th></tr></thead>
+  <tbody>
+    <tr><td>1</td><td>[时间]</td><td>ERROR</td><td>[摘录]</td><td>[解释]</td></tr>
+  </tbody>
+</table>
+
+<!-- 对于长堆栈跟踪，使用可折叠区域 -->
+<details class="stacktrace">
+  <summary>堆栈跟踪：NullPointerException at Xxx.java:142</summary>
+  <pre>java.lang.NullPointerException
+  at com.example.Xxx.method(Xxx.java:142)
+  at com.example.Yyy.call(Yyy.java:88)
+  ...</pre>
+</details>
+
+<h2>时间线</h2>
+<div class="timeline">
+  <div class="timeline-item"><time>[时间]</time> [事件描述]</div>
+  <!-- 每个事件一条 .timeline-item -->
+</div>
+
+<h2>根因</h2>
+<div class="root-cause">
+  <p><span class="label">主要原因：</span>[一句话]</p>
+  <p><strong>促成因素：</strong>[可选列表]</p>
+  <p><strong>置信度：</strong><span class="badge badge-confirmed|badge-likely|badge-hypothesis">[已确认|可能性高|假设]</span></p>
+</div>
+
+<h2>推荐的后续步骤</h2>
+<ol class="actions">
+  <li>[即时修复或缓解措施]</li>
+  <li>[验证步骤]</li>
+  <li>[后续跟进（若为假设）— 需要收集什么日志/指标/复现步骤]</li>
+</ol>
+
+<h2>待解决问题</h2>
+<ul class="open-questions">
+  <li>[仅在证据不足时列出]</li>
+</ul>
+
+</div>
+</body>
+</html>
