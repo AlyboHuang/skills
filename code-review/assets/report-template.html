@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Code Review Report — {{TIMESTAMP}}</title>
+<style>
+  /* ===== Reset & Base ===== */
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --critical: #dc2626;
+    --critical-bg: #fef2f2;
+    --critical-border: #fecaca;
+    --high: #ea580c;
+    --high-bg: #fff7ed;
+    --high-border: #fed7aa;
+    --medium: #ca8a04;
+    --medium-bg: #fefce8;
+    --medium-border: #fef08a;
+    --low: #16a34a;
+    --low-bg: #f0fdf4;
+    --low-border: #bbf7d0;
+    --text-primary: #1e293b;
+    --text-secondary: #64748b;
+    --text-muted: #94a3b8;
+    --bg-page: #f8fafc;
+    --bg-card: #ffffff;
+    --border: #e2e8f0;
+    --shadow: 0 1px 3px rgba(0,0,0,.08), 0 1px 2px rgba(0,0,0,.06);
+    --shadow-lg: 0 4px 6px rgba(0,0,0,.07), 0 2px 4px rgba(0,0,0,.06);
+    --radius: 8px;
+    --radius-sm: 4px;
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans SC", sans-serif;
+    background: var(--bg-page);
+    color: var(--text-primary);
+    line-height: 1.6;
+    padding: 24px;
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+
+  /* ===== Header ===== */
+  .report-header {
+    text-align: center;
+    padding: 32px 0 24px;
+    border-bottom: 2px solid var(--border);
+    margin-bottom: 32px;
+  }
+  .report-header h1 {
+    font-size: 28px;
+    font-weight: 700;
+    color: var(--text-primary);
+    letter-spacing: -0.02em;
+  }
+  .report-header .meta {
+    margin-top: 8px;
+    font-size: 14px;
+    color: var(--text-secondary);
+  }
+  .report-header .meta span {
+    margin: 0 12px;
+  }
+
+  /* ===== Summary Cards ===== */
+  .summary-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 16px;
+    margin-bottom: 32px;
+  }
+  .summary-card {
+    background: var(--bg-card);
+    border-radius: var(--radius);
+    padding: 20px 24px;
+    box-shadow: var(--shadow);
+    border-left: 4px solid var(--border);
+    transition: box-shadow .2s;
+  }
+  .summary-card:hover { box-shadow: var(--shadow-lg); }
+  .summary-card .count {
+    font-size: 36px;
+    font-weight: 800;
+    line-height: 1.1;
+  }
+  .summary-card .label {
+    font-size: 13px;
+    color: var(--text-secondary);
+    margin-top: 4px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+  .summary-card.total { border-left-color: #6366f1; }
+  .summary-card.total .count { color: #6366f1; }
+  .summary-card.critical { border-left-color: var(--critical); }
+  .summary-card.critical .count { color: var(--critical); }
+  .summary-card.high { border-left-color: var(--high); }
+  .summary-card.high .count { color: var(--high); }
+  .summary-card.medium { border-left-color: var(--medium); }
+  .summary-card.medium .count { color: var(--medium); }
+  .summary-card.low { border-left-color: var(--low); }
+  .summary-card.low .count { color: var(--low); }
+
+  /* ===== Info Bar ===== */
+  .info-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 24px;
+    padding: 16px 20px;
+    background: var(--bg-card);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    margin-bottom: 24px;
+    font-size: 14px;
+    color: var(--text-secondary);
+  }
+  .info-bar strong { color: var(--text-primary); }
+
+  /* ===== Filter Bar ===== */
+  .filter-bar {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 24px;
+    flex-wrap: wrap;
+  }
+  .filter-btn {
+    padding: 6px 16px;
+    border-radius: 20px;
+    border: 1px solid var(--border);
+    background: var(--bg-card);
+    color: var(--text-secondary);
+    font-size: 13px;
+    cursor: pointer;
+    transition: all .15s;
+    font-weight: 500;
+  }
+  .filter-btn:hover { border-color: #6366f1; color: #6366f1; }
+  .filter-btn.active { background: #6366f1; color: #fff; border-color: #6366f1; }
+  .filter-btn[data-filter="critical"].active { background: var(--critical); border-color: var(--critical); }
+  .filter-btn[data-filter="high"].active { background: var(--high); border-color: var(--high); }
+  .filter-btn[data-filter="medium"].active { background: var(--medium); border-color: var(--medium); }
+  .filter-btn[data-filter="low"].active { background: var(--low); border-color: var(--low); }
+
+  /* ===== Section ===== */
+  .section {
+    margin-bottom: 32px;
+  }
+  .section > h2 {
+    font-size: 20px;
+    font-weight: 700;
+    padding: 12px 0;
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .section > h2 .badge {
+    font-size: 14px;
+    padding: 2px 12px;
+    border-radius: 12px;
+    font-weight: 600;
+  }
+  .section[data-severity="critical"] > h2 { color: var(--critical); border-bottom: 2px solid var(--critical-border); }
+  .section[data-severity="critical"] > h2 .badge { background: var(--critical-bg); color: var(--critical); }
+  .section[data-severity="high"] > h2 { color: var(--high); border-bottom: 2px solid var(--high-border); }
+  .section[data-severity="high"] > h2 .badge { background: var(--high-bg); color: var(--high); }
+  .section[data-severity="medium"] > h2 { color: var(--medium); border-bottom: 2px solid var(--medium-border); }
+  .section[data-severity="medium"] > h2 .badge { background: var(--medium-bg); color: var(--medium); }
+  .section[data-severity="low"] > h2 { color: var(--low); border-bottom: 2px solid var(--low-border); }
+  .section[data-severity="low"] > h2 .badge { background: var(--low-bg); color: var(--low); }
+
+  .empty-section {
+    text-align: center;
+    padding: 40px;
+    color: var(--text-muted);
+    font-size: 15px;
+  }
+
+  /* ===== Issue Card ===== */
+  .issue-card {
+    background: var(--bg-card);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    margin-bottom: 16px;
+    border: 1px solid var(--border);
+    overflow: hidden;
+    transition: box-shadow .2s, border-color .2s;
+  }
+  .issue-card:hover { box-shadow: var(--shadow-lg); }
+  .issue-card.critical { border-left: 4px solid var(--critical); }
+  .issue-card.high { border-left: 4px solid var(--high); }
+  .issue-card.medium { border-left: 4px solid var(--medium); }
+  .issue-card.low { border-left: 4px solid var(--low); }
+
+  .issue-header {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 16px 20px;
+    cursor: pointer;
+    user-select: none;
+  }
+  .issue-header:hover { background: #f8fafc; }
+
+  .issue-id {
+    font-family: "SF Mono", "Fira Code", "Cascadia Code", monospace;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text-muted);
+    white-space: nowrap;
+    padding-top: 2px;
+  }
+
+  .issue-meta {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    align-items: center;
+    margin-bottom: 4px;
+  }
+
+  .severity-tag {
+    display: inline-block;
+    padding: 2px 10px;
+    border-radius: 12px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+  }
+  .severity-tag.critical { background: var(--critical-bg); color: var(--critical); }
+  .severity-tag.high { background: var(--high-bg); color: var(--high); }
+  .severity-tag.medium { background: var(--medium-bg); color: var(--medium); }
+  .severity-tag.low { background: var(--low-bg); color: var(--low); }
+
+  .dimension-tag {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: var(--radius-sm);
+    font-size: 11px;
+    font-weight: 500;
+    background: #f1f5f9;
+    color: var(--text-secondary);
+    border: 1px solid var(--border);
+  }
+
+  .location {
+    font-family: "SF Mono", "Fira Code", "Cascadia Code", monospace;
+    font-size: 13px;
+    color: #6366f1;
+    background: #eef2ff;
+    padding: 1px 8px;
+    border-radius: var(--radius-sm);
+    font-weight: 600;
+  }
+
+  .issue-title {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--text-primary);
+    line-height: 1.4;
+  }
+
+  .toggle-icon {
+    margin-left: auto;
+    font-size: 14px;
+    color: var(--text-muted);
+    transition: transform .2s;
+    flex-shrink: 0;
+  }
+  .issue-card.open .toggle-icon { transform: rotate(180deg); }
+
+  .issue-body {
+    display: none;
+    padding: 0 20px 20px;
+    border-top: 1px solid var(--border);
+  }
+  .issue-card.open .issue-body { display: block; }
+
+  .issue-body .field {
+    margin-top: 14px;
+  }
+  .issue-body .field-label {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text-muted);
+    margin-bottom: 4px;
+  }
+  .issue-body .field-value {
+    font-size: 14px;
+    color: var(--text-primary);
+    line-height: 1.7;
+  }
+
+  .risk-box {
+    background: #fffbeb;
+    border: 1px solid #fde68a;
+    border-radius: var(--radius-sm);
+    padding: 10px 14px;
+    font-size: 14px;
+    color: #92400e;
+  }
+
+  .diff-block {
+    background: #1e293b;
+    border-radius: var(--radius-sm);
+    padding: 14px 16px;
+    overflow-x: auto;
+    margin-top: 6px;
+  }
+  .diff-block pre {
+    margin: 0;
+    font-family: "SF Mono", "Fira Code", "Cascadia Code", monospace;
+    font-size: 13px;
+    line-height: 1.65;
+    color: #e2e8f0;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+  .diff-line-add { color: #4ade80; }
+  .diff-line-remove { color: #f87171; }
+  .diff-line-context { color: #94a3b8; }
+
+  /* ===== Footer ===== */
+  .report-footer {
+    text-align: center;
+    padding: 32px 0;
+    color: var(--text-muted);
+    font-size: 13px;
+    border-top: 1px solid var(--border);
+    margin-top: 32px;
+  }
+
+  /* ===== Print ===== */
+  @media print {
+    body { background: white; padding: 0; }
+    .issue-card { break-inside: avoid; box-shadow: none; border: 1px solid #ddd; }
+    .issue-body { display: block !important; }
+    .filter-bar { display: none; }
+    .toggle-icon { display: none; }
+    .issue-header { cursor: default; }
+  }
+
+  /* ===== Responsive ===== */
+  @media (max-width: 768px) {
+    body { padding: 12px; }
+    .summary-grid { grid-template-columns: repeat(2, 1fr); }
+    .report-header h1 { font-size: 22px; }
+    .issue-header { flex-direction: column; gap: 8px; }
+    .toggle-icon { position: absolute; right: 20px; top: 16px; }
+    .issue-header { position: relative; padding-right: 40px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ===== HEADER ===== -->
+<header class="report-header">
+  <h1>🔍 Code Review Report</h1>
+  <div class="meta">
+    <span>📅 {{TIMESTAMP}}</span>
+  </div>
+</header>
+
+<!-- ===== SUMMARY CARDS ===== -->
+<div class="summary-grid">
+  {{SUMMARY_CARDS}}
+</div>
+
+<!-- ===== INFO BAR ===== -->
+<div class="info-bar">
+  <div>📂 <strong>审查文件:</strong> {{FILES}}</div>
+  <div>📝 <strong>代码语言:</strong> {{LANGUAGE}}</div>
+</div>
+
+<!-- ===== FILTER BAR ===== -->
+<div class="filter-bar">
+  <button class="filter-btn active" data-filter="all" onclick="filterIssues('all')">全部</button>
+  <button class="filter-btn" data-filter="critical" onclick="filterIssues('critical')">🚨 Critical</button>
+  <button class="filter-btn" data-filter="high" onclick="filterIssues('high')">🔴 High</button>
+  <button class="filter-btn" data-filter="medium" onclick="filterIssues('medium')">🟡 Medium</button>
+  <button class="filter-btn" data-filter="low" onclick="filterIssues('low')">🟢 Low</button>
+</div>
+
+<!-- ===== CRITICAL ISSUES ===== -->
+<div class="section" data-severity="critical" id="section-critical">
+  <h2>🚨 Critical Issues <span class="badge">N/A</span></h2>
+  {{CRITICAL_ISSUES}}
+</div>
+
+<!-- ===== HIGH ISSUES ===== -->
+<div class="section" data-severity="high" id="section-high">
+  <h2>🔴 High Issues <span class="badge">N/A</span></h2>
+  {{HIGH_ISSUES}}
+</div>
+
+<!-- ===== MEDIUM ISSUES ===== -->
+<div class="section" data-severity="medium" id="section-medium">
+  <h2>🟡 Medium Issues <span class="badge">N/A</span></h2>
+  {{MEDIUM_ISSUES}}
+</div>
+
+<!-- ===== LOW ISSUES ===== -->
+<div class="section" data-severity="low" id="section-low">
+  <h2>🟢 Low Issues <span class="badge">N/A</span></h2>
+  {{LOW_ISSUES}}
+</div>
+
+<!-- ===== FOOTER ===== -->
+<footer class="report-footer">
+  Generated by CodeWhale Code Review Skill &middot; {{TIMESTAMP}}
+</footer>
+
+<script>
+  // Issue card toggle
+  document.querySelectorAll('.issue-header').forEach(header => {
+    header.addEventListener('click', () => {
+      header.parentElement.classList.toggle('open');
+    });
+  });
+
+  // Filter function
+  function filterIssues(level) {
+    // Update active button
+    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+    document.querySelector(`.filter-btn[data-filter="${level}"]`).classList.add('active');
+
+    // Show/hide sections and issue cards
+    const sections = document.querySelectorAll('.section[data-severity]');
+    let visibleCount = 0;
+
+    sections.forEach(section => {
+      const severity = section.dataset.severity;
+      const cards = section.querySelectorAll('.issue-card');
+
+      if (level === 'all' || level === severity) {
+        section.style.display = '';
+        cards.forEach(card => { card.style.display = ''; visibleCount++; });
+      } else {
+        section.style.display = 'none';
+        cards.forEach(card => { card.style.display = 'none'; });
+      }
+    });
+
+    // Show empty state if no visible issues
+    if (level !== 'all' && visibleCount === 0) {
+      const targetSection = document.getElementById('section-' + level);
+      if (targetSection) {
+        targetSection.style.display = '';
+      }
+    }
+  }
+
+  // Open all critical and high cards by default
+  document.querySelectorAll('.issue-card.critical, .issue-card.high').forEach(card => {
+    card.classList.add('open');
+  });
+</script>
+
+</body>
+</html>
