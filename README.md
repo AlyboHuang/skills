@@ -60,7 +60,7 @@ code-review/                     # 技能目录
 直接告诉系统要审查的文件路径：
 
 - `帮我审查 data_builder.py 的代码`
-- `检查这个文件的代码质量 /Users/aly/.../utils/data_builder.py`
+- `检查这个文件的代码质量 /Users/xxx/.../utils/data_builder.py`
 
 ### 2. 审查 Git 未提交代码
 
